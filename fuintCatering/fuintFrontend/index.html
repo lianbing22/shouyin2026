@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kitty 食间扫码点单</title>
+  <style>
+    :root {
+      --pink: #ff6f9f;
+      --rose: #d83f73;
+      --ink: #2e2430;
+      --muted: #826f79;
+      --line: #f2d8e1;
+      --paper: #fff8fb;
+      --milk: #fff;
+      --green: #1d8a4f;
+      --shadow: 0 10px 28px rgba(111, 44, 72, .13);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #fff3f7;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app {
+      width: min(430px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--paper);
+      box-shadow: 0 0 0 1px rgba(216, 63, 115, .08);
+      position: relative;
+      overflow-x: hidden;
+    }
+    .hero {
+      min-height: 238px;
+      padding: 18px 18px 28px;
+      background: #ffbfd0 url("assets/hero-home.png") center / cover no-repeat;
+      color: #fff;
+      position: relative;
+    }
+    .hero::after, .banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(70, 24, 42, .18), rgba(70, 24, 42, .42));
+    }
+    .hero-content, .banner-content { position: relative; z-index: 1; }
+    .table-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .table-pill, .wechat-pill {
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 999px;
+      padding: 7px 11px;
+      background: rgba(255,255,255,.18);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    h1 {
+      margin: 52px 0 8px;
+      font-size: 34px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+    .hero p {
+      width: 74%;
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      align-items: center;
+    }
+    .table-switch {
+      width: 138px;
+      height: 46px;
+      min-width: 138px;
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,.26));
+    }
+    .image-button {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0 !important;
+      outline: 0;
+      background: transparent !important;
+      padding: 0;
+      height: 42px;
+      min-width: 124px;
+      border-radius: 0;
+      box-shadow: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 0;
+      overflow: visible;
+    }
+    .image-button img {
+      height: 100%;
+      max-width: 100%;
+      display: block;
+      object-fit: contain;
+      background: transparent;
+      pointer-events: none;
+    }
+    .ghost {
+      border: 1px solid rgba(255,255,255,.65);
+      color: #fff;
+      background: rgba(255,255,255,.15);
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+    .notice {
+      margin: 12px 14px 0;
+      padding: 10px 12px;
+      border: 1px solid #ffd1dd;
+      border-radius: 8px;
+      background: #fff;
+      color: #95516a;
+      font-size: 13px;
+      display: none;
+    }
+    .notice.show { display: block; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 14px 14px 8px;
+      overflow-x: auto;
+      position: sticky;
+      top: 0;
+      background: rgba(255, 248, 251, .95);
+      backdrop-filter: blur(10px);
+      z-index: 4;
+    }
+    .tab {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #7c5063;
+      border-radius: 999px;
+      padding: 9px 13px;
+      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .tab.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .menu {
+      padding: 8px 14px 116px;
+    }
+    .section-title {
+      margin: 18px 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 10px;
+    }
+    .section-title h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+    .section-title span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .item {
+      display: grid;
+      grid-template-columns: 74px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 92px;
+      margin-bottom: 10px;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 18px rgba(111, 44, 72, .06);
+    }
+    .thumb {
+      width: 74px;
+      height: 74px;
+      border-radius: 8px;
+      background: #ffe2eb;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: var(--rose);
+      font-weight: 900;
+      text-align: center;
+      font-size: 18px;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .item h3 {
+      margin: 0 0 5px;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+    .desc {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .price {
+      color: var(--rose);
+      font-size: 18px;
+      font-weight: 900;
+    }
+    .add {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--pink);
+      color: #fff;
+      font-size: 24px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      box-shadow: var(--shadow);
+    }
+    .cart-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: min(402px, calc(100% - 28px));
+      min-height: 64px;
+      border-radius: 8px;
+      background: #2e2430;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px 10px 16px;
+      box-shadow: 0 14px 34px rgba(46, 36, 48, .28);
+      z-index: 8;
+    }
+    .cart-count {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--pink);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+    .cart-total strong {
+      display: block;
+      font-size: 18px;
+    }
+    .cart-total span {
+      color: #dccbd3;
+      font-size: 12px;
+    }
+    .cart-empty {
+      color: #dccbd3;
+      font-size: 14px;
+    }
+    .panel {
+      position: fixed;
+      inset: auto 0 0;
+      margin: 0 auto;
+      width: min(430px, 100%);
+      max-height: 88vh;
+      background: #fff;
+      border-radius: 18px 18px 0 0;
+      box-shadow: 0 -18px 40px rgba(46, 36, 48, .24);
+      z-index: 20;
+      transform: translateY(110%);
+      transition: transform .22s ease;
+      overflow: hidden;
+    }
+    .panel[hidden] { display: none; }
+    .panel.open { transform: translateY(0); }
+    .scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(46, 36, 48, .42);
+      z-index: 18;
+      display: none;
+    }
+    .scrim.show { display: block; }
+    .panel-body {
+      max-height: 78vh;
+      overflow-y: auto;
+      padding: 16px 16px 24px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #f1dce4;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid #ead0da;
+      background: #fff;
+      font-size: 20px;
+    }
+    .option-group { margin: 14px 0; }
+    .option-group h3 {
+      margin: 0 0 9px;
+      font-size: 15px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      border: 1px solid #e9c8d5;
+      background: #fff8fb;
+      color: #6f4054;
+      border-radius: 999px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .chip.active {
+      border-color: var(--pink);
+      background: #ffe2ec;
+      color: var(--rose);
+    }
+    .qty {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .qty button {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-weight: 900;
+    }
+    .panel-footer {
+      border-top: 1px solid #f1dce4;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fff;
+    }
+    .primary {
+      border: 0;
+      background: var(--pink);
+      color: #fff;
+      border-radius: 8px;
+      min-height: 42px;
+      padding: 0 18px;
+      font-weight: 900;
+    }
+    .secondary {
+      border: 1px solid #e6c7d2;
+      color: #804a60;
+      background: #fff;
+      border-radius: 8px;
+      min-height: 42px;
+      padding: 0 14px;
+      font-weight: 900;
+    }
+    .screen {
+      display: none;
+      min-height: 100vh;
+      background: #fff8fb;
+      padding-bottom: 96px;
+    }
+    .screen.active { display: block; }
+    .splash-screen {
+      min-height: 100vh;
+      padding: 0;
+      background: #050509;
+      position: relative;
+      overflow: hidden;
+    }
+    .splash-art {
+      position: absolute;
+      inset: 0;
+      background: url("assets/splash-home.png") center / cover no-repeat;
+    }
+    .splash-actions {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      padding: 0 22px calc(8px + env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      z-index: 2;
+    }
+    .splash-start {
+      width: min(252px, 68vw);
+      height: 84px;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,.45));
+    }
+    .poster-screen {
+      min-height: 100vh;
+      padding: 0;
+      position: relative;
+      background: #fff;
+      overflow: hidden;
+    }
+    .poster-bg {
+      position: absolute;
+      inset: 0;
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+    }
+    .poster-overlay {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 96px 28px calc(28px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .pay-poster-card {
+      width: 100%;
+      min-height: 430px;
+      margin-top: 0;
+      padding: 30px 20px 24px;
+      border: 4px solid rgba(244, 105, 155, .58);
+      border-radius: 26px;
+      background: rgba(255, 255, 255, .9);
+      box-shadow: 0 10px 0 rgba(0,0,0,.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .pay-poster-title {
+      display: none;
+    }
+    .poster-label {
+      display: block;
+      color: #676069;
+      font-size: 24px;
+      font-weight: 900;
+    }
+    .poster-amount {
+      margin: 10px 0 24px;
+      color: #000;
+      font-size: 76px;
+      line-height: 1;
+      font-weight: 1000;
+      letter-spacing: 0;
+      text-shadow: 0 3px 0 rgba(255,255,255,.75);
+    }
+    .poster-pay-button {
+      width: min(316px, 100%);
+      height: 68px;
+      border: 4px solid #080808 !important;
+      border-radius: 20px;
+      background: #f45d9c !important;
+      color: #050505;
+      font-size: 28px;
+      font-weight: 1000;
+      box-shadow: 0 8px 0 rgba(0,0,0,.16);
+    }
+    .pay-poster-card #pay-sn {
+      margin-top: 14px;
+      color: #6f5b66;
+      font-weight: 900;
+      text-shadow: 0 2px 0 rgba(255,255,255,.8);
+    }
+    .success-poster-card {
+      width: 100%;
+      margin-top: auto;
+      padding: 18px 18px 20px;
+      border: 4px solid #0a0a0a;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 8px 8px 0 rgba(0,0,0,.24);
+      text-align: left;
+    }
+    .success-tag {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 8px 22px;
+      background: #f45d9c;
+      border: 4px solid #0a0a0a;
+      color: #050505;
+      font-size: 30px;
+      font-weight: 1000;
+      transform: rotate(-2deg);
+    }
+    .success-line {
+      margin: 10px 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+    .success-line strong {
+      color: #ec4f91;
+      font-size: 26px;
+      overflow-wrap: anywhere;
+    }
+    .success-summary-text {
+      margin: 8px 0 0;
+      color: #5f4e58;
+      font-weight: 900;
+      line-height: 1.5;
+    }
+    .poster-actions {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+    }
+    .poster-actions .image-button {
+      min-width: 0;
+      width: min(170px, 45vw);
+      height: 44px;
+    }
+    .banner {
+      min-height: 150px;
+      padding: 18px;
+      color: #fff;
+      position: relative;
+      background: #ffbfd0 center / cover no-repeat;
+    }
+    .banner h1 {
+      margin: 52px 0 4px;
+      font-size: 27px;
+    }
+    .back-link {
+      border: 1px solid rgba(255,255,255,.65);
+      background: rgba(255,255,255,.18);
+      color: #fff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-weight: 800;
+    }
+    .list {
+      padding: 14px;
+    }
+    .cart-line {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 13px 0;
+      border-bottom: 1px solid #f1dce4;
+    }
+    .cart-line h3 {
+      margin: 0 0 4px;
+      font-size: 15px;
+    }
+    .cart-line p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .form-card {
+      margin: 14px;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .form-card label {
+      display: block;
+      margin-bottom: 8px;
+      color: #70495a;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .form-card textarea, .form-card input {
+      width: 100%;
+      border: 1px solid #edcfd9;
+      border-radius: 8px;
+      padding: 10px;
+      background: #fffafd;
+      resize: vertical;
+    }
+    .pay-card {
+      margin: 14px;
+      padding: 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    .pay-amount {
+      text-align: center;
+      padding: 24px 0;
+    }
+    .pay-amount span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .pay-amount strong {
+      display: block;
+      margin-top: 6px;
+      color: var(--rose);
+      font-size: 38px;
+    }
+    .order-state {
+      text-align: center;
+      padding: 28px 20px;
+    }
+    .order-state h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+    }
+    .order-state p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .bottom-actions {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: min(402px, calc(100% - 28px));
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+    .bottom-actions button {
+      flex: 1;
+    }
+    @media (min-width: 780px) {
+      body { background: #ffe6ee; }
+      .app { min-height: 92vh; margin-top: 24px; margin-bottom: 24px; border-radius: 18px; overflow: hidden; }
+      .cart-bar, .bottom-actions { bottom: 32px; }
+      .poster-overlay { min-height: 92vh; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <section id="splash-screen" class="screen splash-screen active">
+    <div class="splash-art" aria-hidden="true"></div>
+    <div class="splash-actions">
+      <button class="image-button splash-start" onclick="enterMenu()" aria-label="开始点餐"><img src="assets/btn-start-transparent.png" alt=""></button>
+    </div>
+  </section>
+
+  <section id="menu-screen" class="screen">
+    <header class="hero">
+      <div class="hero-content">
+        <div class="table-row">
+          <div class="table-pill" id="table-pill">A08 桌</div>
+          <div class="wechat-pill" id="wechat-pill">微信 H5 点单</div>
+        </div>
+        <h1>Kitty 食间</h1>
+        <p>主食、鲜果饮、奶茶与小料自由搭配。扫码点单后可继续加购，支付后自动进入制作中。</p>
+        <div class="hero-actions">
+          <button class="image-button" onclick="scrollMenu()" aria-label="开始点餐"><img src="assets/btn-start-transparent.png" alt=""></button>
+          <button class="image-button table-switch" onclick="changeTable()" aria-label="切换桌号"><img src="assets/btn-change-table-transparent.png" alt=""></button>
+        </div>
+      </div>
+    </header>
+    <div class="notice" id="wechat-warning">当前不是微信环境，正式支付时请使用微信扫码点单并支付。</div>
+    <nav class="tabs" id="tabs"></nav>
+    <main class="menu" id="menu"></main>
+    <aside class="cart-bar">
+      <div class="cart-count" id="cart-count">0</div>
+      <div class="cart-total" id="cart-total"><span class="cart-empty">购物车还是空的</span></div>
+      <button class="image-button" onclick="showCart()" aria-label="去结算"><img src="assets/btn-checkout-transparent.png" alt=""></button>
+    </aside>
+  </section>
+
+  <section id="cart-screen" class="screen">
+    <header class="banner" style="background-image:url('assets/cart-header.png')">
+      <div class="banner-content">
+        <button class="back-link" onclick="go('menu-screen')">返回菜单</button>
+        <h1>购物车</h1>
+        <div>确认数量和加料后去结算</div>
+      </div>
+    </header>
+    <div class="list" id="cart-list"></div>
+    <div class="bottom-actions">
+      <button class="secondary" onclick="clearCart()">清空</button>
+      <button class="primary" onclick="showConfirm()">去结算</button>
+    </div>
+  </section>
+
+  <section id="confirm-screen" class="screen">
+    <header class="banner" style="background-image:url('assets/confirm-header-clean.png')">
+      <div class="banner-content">
+        <button class="back-link" onclick="go('cart-screen')">返回购物车</button>
+        <h1>确认订单</h1>
+        <div id="confirm-table">A08 桌</div>
+      </div>
+    </header>
+    <div class="list" id="confirm-list"></div>
+    <div class="form-card">
+      <label for="remark">口味备注</label>
+      <textarea id="remark" rows="3" placeholder="例如：少冰、不要香菜、面煮软一点"></textarea>
+    </div>
+    <div class="bottom-actions">
+      <button class="secondary" onclick="go('menu-screen')">继续加购</button>
+      <button class="primary" onclick="createOrder()">去支付</button>
+    </div>
+  </section>
+
+  <section id="pay-screen" class="screen poster-screen">
+    <div class="poster-bg" style="background-image:url('assets/pay-page-ref.png')" aria-hidden="true"></div>
+    <div class="poster-overlay">
+      <button class="back-link" style="align-self:flex-start" onclick="go('confirm-screen')">返回订单</button>
+      <div class="pay-poster-card">
+        <h1 class="pay-poster-title">微信支付</h1>
+        <div class="poster-label">订单金额</div>
+        <div class="poster-amount" id="pay-amount">¥0</div>
+        <button class="poster-pay-button" id="pay-button" onclick="finishPay()" aria-label="立即支付">立即支付 ¥0</button>
+        <div id="pay-sn" style="margin-top:14px;color:#6f5b66;font-weight:800">等待创建支付单</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="success-screen" class="screen poster-screen">
+    <div class="poster-bg" style="background-image:url('assets/success-page-ref.png')" aria-hidden="true"></div>
+    <div class="poster-overlay">
+      <div class="success-poster-card">
+        <div class="success-tag">支付成功</div>
+        <div class="success-line">订单号：<strong id="success-order-no">--</strong></div>
+        <div class="success-line">预计制作时间 <strong>15-20</strong> 分钟</div>
+        <p id="success-summary" class="success-summary-text">请在座位稍等，餐品做好会通知。</p>
+      </div>
+      <div class="poster-actions">
+        <button class="image-button" onclick="viewOrder()" aria-label="查看订单"><img src="assets/btn-view-order-transparent.png" alt=""></button>
+        <button class="image-button" onclick="newOrder()" aria-label="返回菜单"><img src="assets/btn-back-menu-transparent.png" alt=""></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="order-screen" class="screen">
+    <header class="banner" style="background-image:url('assets/preparing-header.png')">
+      <div class="banner-content">
+        <button class="back-link" onclick="go('success-screen')">返回</button>
+        <h1>订单制作中</h1>
+        <div id="order-title">Kitty 食间</div>
+      </div>
+    </header>
+    <div class="list" id="order-list"></div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim" onclick="closePanel()"></div>
+<section class="panel" id="detail-panel" hidden>
+  <div class="panel-head">
+    <h2 id="detail-title">菜品</h2>
+    <button class="close" onclick="closePanel()" aria-label="关闭">×</button>
+  </div>
+  <div class="panel-body" id="detail-body"></div>
+  <div class="panel-footer">
+    <div>
+      <div class="price" id="detail-price">¥0</div>
+      <div class="qty"><button onclick="setQty(-1)">-</button><strong id="detail-qty">1</strong><button onclick="setQty(1)">+</button></div>
+    </div>
+    <button class="image-button" onclick="addCurrent()" aria-label="加入购物车"><img src="assets/btn-add-cart-transparent.png" alt=""></button>
+  </div>
+</section>
+
+<script>
+  const menuData = [
+    { id: "main", title: "Kitty 食间", hint: "主食类", items: [
+      { id: "instant-noodle", name: "泡面（架子自选）", price: 8, desc: "基础泡面，可按喜好叠加鸡蛋、芝士、肥牛卷等小料。", tag: "面", groups: [
+        { title: "2元加料", multi: true, options: ["鸡蛋 +2", "火腿肠 +2", "日本豆腐 +2"] },
+        { title: "3元加料", multi: true, options: ["芝士片 +3", "蟹肉棒 +3", "鱼豆腐 +3", "鱼籽包 +3", "香菇贡丸 +3", "福袋 +3"] },
+        { title: "5元加料", multi: true, options: ["肥牛卷 +5", "午餐肉 +5", "虾仁 +5"] }
+      ] },
+      { id: "sirloin", name: "西冷牛排", price: 19, desc: "口味可选：黑胡椒、番茄酱、香辣。", tag: "扒", groups: [{ title: "口味", options: ["黑胡椒", "番茄酱", "香辣"] }] },
+      { id: "filet", name: "菲力牛排", price: 29, desc: "肉质细嫩，搭配自选酱汁。", tag: "扒", groups: [{ title: "口味", options: ["黑胡椒", "番茄酱", "香辣"] }] },
+      { id: "sirloin-premium", name: "沙朗牛排", price: 39, desc: "厚切沙朗，适合正餐。", tag: "扒", groups: [{ title: "口味", options: ["黑胡椒", "番茄酱", "香辣"] }] },
+      { id: "tomahawk", name: "战斧牛排", price: 49, desc: "仪式感大份牛排，口味可选。", tag: "扒", groups: [{ title: "口味", options: ["黑胡椒", "番茄酱", "香辣"] }] },
+      { id: "pasta-basic", name: "炒意面 基础款", price: 12, desc: "鸡蛋 + 火腿肠 + 青菜。", image: "assets/pasta-detail.png" },
+      { id: "pasta-plus", name: "炒意面 进阶款", price: 20, desc: "牛肉 + 虾仁 + 鸡蛋 + 火腿肠 + 青菜。", image: "assets/pasta-detail.png" },
+      { id: "pasta-luxury", name: "炒意面 豪华款", price: 26, desc: "午餐肉 + 蟹柳 + 牛肉 + 虾仁 + 鸡蛋 + 火腿肠 + 青菜。", image: "assets/pasta-detail.png" }
+    ] },
+    { id: "juice", title: "果汁 / 鲜榨果汁", hint: "¥16", items: drinks(16, ["西瓜汁","鲜橙汁","苹果胡萝卜汁","苹果鲜橙汁","鲜榨橙汁","西瓜碎奶"], "果") },
+    { id: "fruit-tea", title: "果茶双拼", hint: "¥15", items: drinks(15, ["百香果芒芒","百香果鲜橙","话梅凤梨","芒果鲜橙"], "茶") },
+    { id: "smoothie", title: "冰沙", hint: "¥14", items: drinks(14, ["芒芒冰沙","草莓冰沙","西瓜冰沙","西瓜碎奶"], "冰") },
+    { id: "yakult", title: "养乐多系列", hint: "¥15", items: drinks(15, ["百香果养乐多","芒果养乐多","柠檬养乐多"], "养") },
+    { id: "light-tea", title: "轻体茶", hint: "¥14", items: drinks(14, ["羽衣甘蓝","果蔬芭乐","苦瓜柠檬茶","青瓜柠檬茶","羽衣甘蓝青瓜"], "轻") },
+    { id: "lemon-tea", title: "柠檬茶", hint: "¥14", items: drinks(14, ["话梅小青柑","暴打柠檬红","暴打渣男绿","茉莉芒果冰茶","红石榴柠檬冰茶","百香柠檬茶","粉芭乐冰茶"], "柠") },
+    { id: "sparkling", title: "气泡水", hint: "¥15", items: drinks(15, ["话梅柠檬气泡","芭乐冰柠气泡","红石榴气泡","芒芒气泡"], "泡") },
+    { id: "milk-tea", title: "鲜奶茶", hint: "¥16", items: drinks(16, ["芒芒鲜奶茶","草莓鲜奶茶","鸳鸯鲜奶茶","红糖珍珠鲜奶","桂花茉莉牛乳茶","玫瑰牛乳茶","泰式奶绿","抹茶鲜奶","草莓抹茶鲜奶","白月光（椰奶）"], "奶") },
+    { id: "addons", title: "附加小料", hint: "+1元/份", items: drinks(1, ["每日随机小料","脆啵啵","红豆","布丁","珍珠","麻薯","椰果"], "料") }
+  ];
+
+  function drinks(price, names, tag) {
+    return names.map((name, index) => ({
+      id: name + index,
+      name,
+      price,
+      tag,
+      desc: price === 1 ? "可单独加购，也可备注加入饮品。" : "可选冰量、甜度，小料另加。",
+      groups: price === 1 ? [] : [
+        { title: "冰量", options: ["正常冰", "少冰", "去冰"] },
+        { title: "甜度", options: ["正常甜", "七分甜", "半糖", "不另外加糖"] },
+        { title: "加小料 +1元", multi: true, options: ["脆啵啵 +1", "红豆 +1", "布丁 +1", "珍珠 +1", "麻薯 +1", "椰果 +1"] }
+      ]
+    }));
+  }
+
+  let currentCategory = menuData[0].id;
+  let cart = JSON.parse(localStorage.getItem("kittyCart") || "[]");
+  let current = null;
+  let detailQty = 1;
+  let selections = {};
+  let tableName = new URLSearchParams(location.search).get("table") || "A08";
+  let lastOrder = null;
+
+  function optionPrice(label) {
+    const match = label.match(/\+(\d+)/);
+    return match ? Number(match[1]) : 0;
+  }
+  function money(value) { return "¥" + value.toFixed(0); }
+  function allItems() { return menuData.flatMap(group => group.items); }
+  function cartTotal() { return cart.reduce((sum, item) => sum + item.total * item.qty, 0); }
+  function cartCount() { return cart.reduce((sum, item) => sum + item.qty, 0); }
+
+  function init() {
+    document.getElementById("table-pill").textContent = tableName + " 桌";
+    document.getElementById("confirm-table").textContent = tableName + " 桌";
+    if (!/MicroMessenger/i.test(navigator.userAgent)) {
+      document.getElementById("wechat-warning").classList.add("show");
+    }
+    renderTabs();
+    renderMenu();
+    renderCartSummary();
+  }
+
+  function enterMenu() {
+    go("menu-screen");
+    setTimeout(scrollMenu, 80);
+  }
+
+  function renderTabs() {
+    document.getElementById("tabs").innerHTML = menuData.map(group =>
+      `<button class="tab ${group.id === currentCategory ? "active" : ""}" onclick="selectCategory('${group.id}')">${group.title}</button>`
+    ).join("");
+  }
+
+  function renderMenu() {
+    const group = menuData.find(item => item.id === currentCategory);
+    document.getElementById("menu").innerHTML = `
+      <div class="section-title"><h2>${group.title}</h2><span>${group.hint}</span></div>
+      ${group.items.map(itemTemplate).join("")}
+    `;
+  }
+
+  function itemTemplate(item) {
+    const visual = item.image ? `<img src="${item.image}" alt="">` : item.tag;
+    return `<article class="item">
+      <button class="thumb" onclick="openDetail('${item.id}')" aria-label="${item.name}">${visual}</button>
+      <div>
+        <h3>${item.name}</h3>
+        <p class="desc">${item.desc}</p>
+        <div class="price">${money(item.price)}</div>
+      </div>
+      <button class="add" onclick="quickAdd('${item.id}')" aria-label="加入购物车">+</button>
+    </article>`;
+  }
+
+  function selectCategory(id) {
+    currentCategory = id;
+    renderTabs();
+    renderMenu();
+  }
+
+  function scrollMenu() {
+    document.getElementById("tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function changeTable() {
+    const next = prompt("请输入桌号", tableName);
+    if (!next) return;
+    tableName = next.trim();
+    document.getElementById("table-pill").textContent = tableName + " 桌";
+    document.getElementById("confirm-table").textContent = tableName + " 桌";
+  }
+
+  function quickAdd(id) {
+    const item = allItems().find(entry => entry.id === id);
+    if (item.groups && item.groups.length) {
+      openDetail(id);
+      return;
+    }
+    pushCart(item, [], 1);
+  }
+
+  function openDetail(id) {
+    current = allItems().find(entry => entry.id === id);
+    detailQty = 1;
+    selections = {};
+    (current.groups || []).forEach(group => {
+      selections[group.title] = group.multi ? [] : (group.options[0] || "");
+    });
+    renderDetail();
+    document.getElementById("scrim").classList.add("show");
+    const panel = document.getElementById("detail-panel");
+    panel.hidden = false;
+    requestAnimationFrame(() => panel.classList.add("open"));
+  }
+
+  function renderDetail() {
+    document.getElementById("detail-title").textContent = current.name;
+    document.getElementById("detail-qty").textContent = detailQty;
+    document.getElementById("detail-price").textContent = money(calcCurrent());
+    document.getElementById("detail-body").innerHTML = `
+      <article class="item" style="grid-template-columns:88px 1fr">
+        <div class="thumb" style="width:88px;height:88px">${current.image ? `<img src="${current.image}" alt="">` : current.tag}</div>
+        <div><h3>${current.name}</h3><p class="desc">${current.desc}</p><div class="price">${money(current.price)}</div></div>
+      </article>
+      ${(current.groups || []).map(group => `<div class="option-group">
+        <h3>${group.title}</h3>
+        <div class="chips">${group.options.map(option => chipTemplate(group, option)).join("")}</div>
+      </div>`).join("")}
+    `;
+  }
+
+  function chipTemplate(group, option) {
+    const selected = group.multi ? selections[group.title].includes(option) : selections[group.title] === option;
+    return `<button class="chip ${selected ? "active" : ""}" onclick="toggleOption('${group.title}', '${option.replace(/'/g, "\\'")}', ${group.multi ? "true" : "false"})">${option}</button>`;
+  }
+
+  function toggleOption(groupTitle, option, multi) {
+    if (multi) {
+      const list = selections[groupTitle] || [];
+      selections[groupTitle] = list.includes(option) ? list.filter(item => item !== option) : list.concat(option);
+    } else {
+      selections[groupTitle] = option;
+    }
+    renderDetail();
+  }
+
+  function calcCurrent() {
+    const extra = Object.values(selections).flat().reduce((sum, option) => sum + optionPrice(option), 0);
+    return current ? current.price + extra : 0;
+  }
+
+  function setQty(delta) {
+    detailQty = Math.max(1, detailQty + delta);
+    document.getElementById("detail-qty").textContent = detailQty;
+  }
+
+  function addCurrent() {
+    const opts = Object.entries(selections).flatMap(([group, value]) => {
+      const values = Array.isArray(value) ? value : [value];
+      return values.filter(Boolean).map(label => `${group}: ${label}`);
+    });
+    pushCart(current, opts, detailQty, calcCurrent());
+    closePanel();
+  }
+
+  function pushCart(item, options, qty, customTotal) {
+    const total = customTotal || item.price;
+    const key = item.id + "|" + options.join("|") + "|" + total;
+    const existing = cart.find(entry => entry.key === key);
+    if (existing) existing.qty += qty;
+    else cart.push({ key, id: item.id, name: item.name, options, qty, total });
+    saveCart();
+  }
+
+  function saveCart() {
+    localStorage.setItem("kittyCart", JSON.stringify(cart));
+    renderCartSummary();
+  }
+
+  function renderCartSummary() {
+    document.getElementById("cart-count").textContent = cartCount();
+    document.getElementById("cart-total").innerHTML = cart.length
+      ? `<strong>${money(cartTotal())}</strong><span>${cartCount()} 件商品</span>`
+      : `<span class="cart-empty">购物车还是空的</span>`;
+  }
+
+  function showCart() {
+    renderCartList("cart-list", true);
+    go("cart-screen");
+  }
+
+  function renderCartList(target, editable) {
+    const node = document.getElementById(target);
+    if (!cart.length) {
+      node.innerHTML = `<div class="form-card">还没有选择餐品，先回菜单加一点喜欢的。</div>`;
+      return;
+    }
+    node.innerHTML = cart.map((item, index) => `<div class="cart-line">
+      <div><h3>${item.name} × ${item.qty}</h3><p>${item.options.join("；") || "无额外选项"}</p></div>
+      <div style="text-align:right"><strong>${money(item.total * item.qty)}</strong>${editable ? `<div class="qty" style="margin-top:8px"><button onclick="updateCart(${index}, -1)">-</button><button onclick="updateCart(${index}, 1)">+</button></div>` : ""}</div>
+    </div>`).join("") + `<div class="cart-line"><h3>合计</h3><strong>${money(cartTotal())}</strong></div>`;
+  }
+
+  function updateCart(index, delta) {
+    cart[index].qty += delta;
+    if (cart[index].qty <= 0) cart.splice(index, 1);
+    saveCart();
+    renderCartList("cart-list", true);
+  }
+
+  function clearCart() {
+    cart = [];
+    saveCart();
+    renderCartList("cart-list", true);
+  }
+
+  function showConfirm() {
+    if (!cart.length) return alert("请先选择餐品");
+    renderCartList("confirm-list", false);
+    go("confirm-screen");
+  }
+
+  async function createOrder() {
+    const orderId = "K" + Date.now().toString().slice(-8);
+    lastOrder = {
+      orderId,
+      tableName,
+      total: cartTotal(),
+      items: JSON.parse(JSON.stringify(cart)),
+      remark: document.getElementById("remark").value.trim(),
+      createdAt: new Date().toLocaleString()
+    };
+    document.getElementById("pay-sn").textContent = "支付单 " + orderId;
+    document.getElementById("pay-amount").textContent = money(lastOrder.total);
+    document.getElementById("pay-button").textContent = "立即支付 " + money(lastOrder.total);
+    go("pay-screen");
+    if (/^https?:$/.test(location.protocol)) {
+      fetch("/api/order/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tableName, remark: lastOrder.remark, amount: lastOrder.total, items: lastOrder.items })
+      }).catch(err => console.info("本地演示订单已创建，后端接口联调时会接管。", err.message));
+    }
+  }
+
+  function finishPay() {
+    if (!lastOrder) return;
+    document.getElementById("success-order-no").textContent = lastOrder.orderId;
+    document.getElementById("success-summary").textContent = `${lastOrder.tableName} 桌，${lastOrder.items.length} 类商品，合计 ${money(lastOrder.total)}。`;
+    cart = [];
+    saveCart();
+    go("success-screen");
+  }
+
+  function viewOrder() {
+    const node = document.getElementById("order-list");
+    if (!lastOrder) {
+      node.innerHTML = `<div class="form-card">暂无订单</div>`;
+    } else {
+      node.innerHTML = `<div class="form-card"><strong>订单号：${lastOrder.orderId}</strong><br>桌号：${lastOrder.tableName}<br>下单时间：${lastOrder.createdAt}<br>备注：${lastOrder.remark || "无"}</div>` +
+        lastOrder.items.map(item => `<div class="cart-line"><div><h3>${item.name} × ${item.qty}</h3><p>${item.options.join("；") || "无额外选项"}</p></div><strong>${money(item.total * item.qty)}</strong></div>`).join("");
+    }
+    go("order-screen");
+  }
+
+  function newOrder() {
+    lastOrder = null;
+    go("menu-screen");
+  }
+
+  function go(screenId) {
+    document.querySelectorAll(".screen").forEach(screen => screen.classList.remove("active"));
+    document.getElementById(screenId).classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function closePanel() {
+    document.getElementById("scrim").classList.remove("show");
+    const panel = document.getElementById("detail-panel");
+    panel.classList.remove("open");
+    setTimeout(() => { panel.hidden = true; }, 220);
+  }
+
+  init();
+</script>
+</body>
+</html>

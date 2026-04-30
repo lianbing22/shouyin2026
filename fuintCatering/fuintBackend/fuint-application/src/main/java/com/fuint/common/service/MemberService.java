@@ -1,0 +1,261 @@
+package com.fuint.common.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.alibaba.fastjson.JSONObject;
+import com.fuint.common.dto.member.GroupMemberDto;
+import com.fuint.common.dto.member.MemberTopDto;
+import com.fuint.common.dto.member.UserDto;
+import com.fuint.common.dto.system.AccountInfo;
+import com.fuint.common.param.MemberListParam;
+import com.fuint.framework.exception.BusinessCheckException;
+import com.fuint.framework.pagination.PaginationResponse;
+import com.fuint.repository.model.MtUser;
+import com.fuint.repository.model.MtUserGrade;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletRequest;
+import java.text.ParseException;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 会员服务接口
+ *
+ * Created by FSQ
+ * CopyRight https://www.fuint.cn
+ */
+public interface MemberService extends IService<MtUser> {
+
+    /**
+     * 更新活跃时间
+     *
+     * @param userId 会员ID
+     * @return
+     * */
+    Boolean updateActiveTime(Integer userId) throws BusinessCheckException;
+
+    /**
+     * 获取当前操作会员信息
+     *
+     * @param userId 会员ID
+     * @param accessToken
+     * @return
+     * */
+    MtUser getCurrentUserInfo(HttpServletRequest request, Integer userId, String accessToken);
+
+    /**
+     * 分页查询会员列表
+     *
+     * @param memberListParam
+     * @return
+     */
+    PaginationResponse<UserDto> queryMemberListByPagination(MemberListParam memberListParam);
+
+    /**
+     * 添加会员
+     *
+     * @param mtUser 用户信息
+     * @param shareId 分享用户ID
+     * @return
+     */
+    MtUser addMember(MtUser mtUser, String shareId);
+
+    /**
+     * 编辑会员
+     *
+     * @param  mtUser 会员信息
+     * @param  modifyPassword 修改密码
+     * @throws BusinessCheckException
+     * @return
+     */
+    MtUser updateMember(MtUser mtUser, boolean modifyPassword) throws BusinessCheckException;
+
+    /**
+     * 通过手机号添加会员
+     *
+     * @param  merchantId 商户ID
+     * @param  mobile 手机号
+     * @param  shareId 分享用户ID
+     * @return
+     */
+    MtUser addMemberByMobile(Integer merchantId, String mobile, String shareId);
+
+    /**
+     * 根据会员ID获取会员信息
+     *
+     * @param  id 会员ID
+     * @return
+     */
+    MtUser queryMemberById(Integer id);
+
+    /**
+     * 根据会员名称获取会员信息
+     *
+     * @param  merchantId 商户ID
+     * @param  name 会员名称
+     * @return
+     */
+    MtUser queryMemberByName(Integer merchantId, String name);
+
+    /**
+     * 根据会员ID获取会员信息
+     *
+     * @param  merchantId 商户ID
+     * @param  openId 微信openId
+     * @return
+     */
+    MtUser queryMemberByOpenId(Integer merchantId, String openId, JSONObject userInfo);
+
+    /**
+     * 根据会员组ID获取会员组信息
+     *
+     * @param  id 会员组ID
+     * @return
+     */
+    MtUserGrade queryMemberGradeByGradeId(Integer id);
+
+    /**
+     * 根据会员手机获取会员信息
+     *
+     * @param merchantId 商户ID
+     * @param  mobile 会员手机
+     * @return
+     */
+    MtUser queryMemberByMobile(Integer merchantId, String mobile);
+
+    /**
+     * 根据会员号获取会员信息
+     *
+     * @param  merchantId 商户ID
+     * @param  userNo 会员号
+     * @return
+     */
+    MtUser queryMemberByUserNo(Integer merchantId, String userNo);
+
+    /**
+     * 根据会员ID删除会员信息
+     *
+     * @param  id 会员ID
+     * @param  accountInfo 操作人
+     * @throws BusinessCheckException
+     * @return
+     */
+    Integer deleteMember(Integer id, AccountInfo accountInfo) throws BusinessCheckException;
+
+    /**
+     * 根据条件搜索会员分组
+     *
+     * @param params 查询参数
+     * @return
+     * */
+    List<MtUserGrade> queryMemberGradeByParams(Map<String, Object> params);
+
+    /**
+     * 获取会员数量
+     *
+     * @param merchantId 商户ID
+     * @param storeId 店铺ID
+     * @return
+     * */
+    Long getUserCount(Integer merchantId, Integer storeId);
+
+    /**
+     * 获取会员数量
+     *
+     * @param merchantId 商户ID
+     * @param storeId 店铺ID
+     * @param beginTime 开始时间
+     * @param endTime 结束时间
+     * @return
+     * */
+    Long getUserCount(Integer merchantId, Integer storeId, Date beginTime, Date endTime);
+
+    /**
+     * 获取活跃会员数量
+     * @param merchantId 商户ID
+     * @param storeId 店铺ID
+     * @param beginTime 开始时间
+     * @param endTime 结束时间
+     * @return
+     * */
+    Long getActiveUserCount(Integer merchantId, Integer storeId, Date beginTime, Date endTime);
+
+    /**
+     * 重置手机号
+     *
+     * @param  mobile 手机号码
+     * @param  userId 会员ID
+     * @return
+     */
+    void resetMobile(String mobile, Integer userId);
+
+    /**
+     * 获取会员消费排行榜
+     *
+     * @param merchantId 商户ID
+     * @param storeId 店铺ID
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     * @return
+     * */
+    List<MemberTopDto> getMemberConsumeTopList(Integer merchantId, Integer storeId, Date startTime, Date endTime);
+
+    /**
+     * 查找会员列表
+     *
+     * @param merchantId 商户ID
+     * @param keyword 关键字
+     * @param groupIds 分组ID
+     * @param page 当前页码
+     * @param pageSize 每页数量
+     * @return
+     * */
+    List<GroupMemberDto> searchMembers(Integer merchantId, String keyword, String groupIds, Integer page, Integer pageSize);
+
+    /**
+     * 查找会员列表
+     *
+     * @param merchantId 商户ID
+     * @param keyword 关键字
+     * @return
+     * */
+    List<MtUser> searchMembers(Integer merchantId, String keyword);
+
+    /**
+     * 设定安全的密码
+     *
+     * @param password 密码（明文）
+     * @param salt 随机因子
+     * @return
+     */
+    String enCodePassword(String password, String salt);
+
+    /**
+     * 获取加密密码
+     *
+     * @param password 密码（密文）
+     * @param salt 随机因子
+     * @return
+     * */
+    String deCodePassword(String password, String salt);
+
+    /**
+     * 获取会员ID列表
+     *
+     * @param merchantId 商户ID
+     * @param storeId 店铺ID
+     * @return
+     * */
+    List<Integer> getUserIdList(Integer merchantId, Integer storeId);
+
+    /**
+     * 导入会员
+     *
+     * @param file excel文件
+     * @param accountInfo 操作者
+     * @param filePath 文件地址
+     * */
+    Boolean importMember(MultipartFile file, AccountInfo accountInfo, String filePath) throws BusinessCheckException, ParseException;
+
+}

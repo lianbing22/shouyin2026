@@ -1,0 +1,290 @@
+.container {
+  padding-bottom: 112rpx;
+}
+
+/* 商品信息 */
+.goods-info {
+  background: #fff;
+  padding: 25rpx 30rpx;
+}
+
+.info-item__top {
+  min-height: 40rpx;
+  margin-bottom: 20rpx;
+}
+
+.info-item__top .active-tag {
+  width: 108rpx;
+  color: #fff;
+  background: #FF6B9D;
+  padding: 3rpx 5rpx;
+  border-radius: 15rpx;
+  font-size: 24rpx;
+  text-align: center;
+  margin-right: 15rpx;
+}
+
+.floor-price__samll {
+  font-size: 26rpx;
+  line-height: 1;
+  color: #FF6B9D;
+}
+
+/* 商品价 */
+
+.floor-price {
+  color: #FF6B9D;
+  margin-right: 15rpx;
+  font-size: 38rpx;
+  line-height: 1;
+  margin-bottom: -2rpx;
+  font-weight: 700;
+}
+
+.original-price {
+  font-size: 24rpx;
+  line-height: 1;
+  text-decoration: line-through;
+  color: #bbb;
+}
+
+.goods-sales {
+  font-size: 24rpx;
+  color: #bbb;
+}
+
+.info-item__name .goods-name {
+  font-size: 28rpx;
+  color: #2D2D2D;
+}
+
+/* 商品分享 */
+
+.goods-share__line {
+  border-left: 1rpx solid #FFE8F0;
+  height: 60rpx;
+  margin: 0 30rpx;
+}
+
+.goods-share .share-btn {
+  line-height: normal;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 8pt;
+  border: none;
+  color: #2D2D2D;
+}
+
+.goods-share .share-btn::after {
+  border: none;
+}
+
+.goods-share .share__icon {
+  font-size: 40rpx;
+  margin-bottom: 5rpx;
+}
+
+/* 商品卖点 */
+
+.info-item_selling-point {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #999;
+}
+
+// 酱料/口味选择区域 - Hello Kitty 风格
+.sauce-select {
+  background: #fff;
+  padding: 26rpx 30rpx;
+  margin-top: 20rpx;
+
+  .sauce-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #2D2D2D;
+    margin-bottom: 20rpx;
+
+    .sauce-label {
+      font-size: 24rpx;
+      color: #FF6B9D;
+      font-weight: 400;
+      margin-left: 10rpx;
+    }
+  }
+
+  .sauce-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+
+    .sauce-item {
+      padding: 12rpx 24rpx;
+      border-radius: 24rpx;
+      border: 2rpx solid #FFE8F0;
+      background: #FFF5F8;
+      font-size: 26rpx;
+      color: #666;
+      transition: all 0.3s ease;
+
+      &.selected {
+        border-color: #FF6B9D;
+        background: #FF6B9D;
+        color: #fff;
+        font-weight: 500;
+      }
+    }
+  }
+}
+
+// 选择商品规格
+.goods-choice {
+  padding: 26rpx 30rpx;
+  font-size: 28rpx;
+  margin-top: 20rpx;
+
+  .spec-list {
+    display: flex;
+    align-items: center;
+
+    .spec-name {
+      margin-right: 10rpx;
+      color: #FF6B9D;
+    }
+  }
+}
+
+/* 商品详情 */
+.goods-content {
+  margin-top: 20rpx;
+
+  .item-title {
+    padding: 20rpx;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #2D2D2D;
+    border-left: 6rpx solid #FF6B9D;
+  }
+  .goods-content-detail {
+    padding: 20rpx;
+    min-height: 400rpx;
+  }
+}
+
+/* 底部操作栏 - Hello Kitty 风格 */
+.footer-fixed {
+  position: fixed;
+  bottom: var(--window-bottom);
+  left: 0;
+  right: 0;
+  display: flex;
+  height: 180rpx;
+  z-index: 11;
+  box-shadow: 0 -4rpx 20rpx 0 rgba(255,107,157,0.08);
+  background: #fff;
+  border-top: 2rpx solid #FFE8F0;
+}
+
+.footer-container {
+  width: 100%;
+  display: flex;
+  margin-bottom: 40rpx;
+}
+
+// 快捷菜单
+.foo-item-fast {
+  box-sizing: border-box;
+  width: 256rpx;
+  line-height: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  .fast-item {
+    position: relative;
+    padding: 4rpx 10rpx;
+    line-height: 1;
+
+    .fast-icon {
+      margin-bottom: 6rpx;
+      color: #FF6B9D;
+    }
+
+    &--home {
+      margin-right: 30rpx;
+    }
+
+    &--cart {
+      .fast-icon { padding-left: 3px; }
+    }
+
+    // 角标
+    .fast-badge {
+      display: inline-block;
+      box-sizing: border-box;
+      min-width: 46rpx;
+      padding: 5rpx;
+      color: #fff;
+      font-weight: 500;
+      font-size: 22rpx;
+      font-family: -apple-system-font, Helvetica Neue, Arial, sans-serif;
+      line-height: 36rpx;
+      text-align: center;
+      background-color: #FF6B9D;
+      border: 1px solid #fff;
+      border-radius: 999px;
+    }
+    .fast-badge--fixed {
+      position: absolute;
+      top: 0;
+      right: 0;
+      transform-origin: 100%
+    }
+
+    .fast-icon {
+      font-size: 46rpx;
+    }
+
+    .fast-text {
+      font-size: 24rpx;
+      color: #666;
+    }
+
+  }
+
+}
+
+// 操作按钮 - Hello Kitty 粉色风格
+.foo-item-btn {
+  flex: 1;
+
+  .btn-wrapper {
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .btn-item {
+    flex: 1;
+    font-size: 28rpx;
+    height: 90rpx;
+    line-height: 90rpx;
+    margin-right: 5rpx;
+    text-align: center;
+    color: #fff;
+    border-radius: 44rpx;
+    font-weight: 600;
+  }
+
+  // 加入购物车 - 粉色渐变
+  .btn-item-deputy {
+    background: linear-gradient(135deg, #FF6B9D, #FF8FB5);
+    box-shadow: 0 4rpx 12rpx rgba(255,107,157,0.3);
+  }
+
+  // 立即购买 - 黑色按钮
+  .btn-item-main {
+    background: linear-gradient(135deg, #2D2D2D, #444);
+  }
+}

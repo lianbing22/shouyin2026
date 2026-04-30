@@ -1,0 +1,9 @@
+import Enum from '../enum'
+
+/**
+ * 枚举类：订单支付方式
+ * PayTypeEnum
+ */
+export default new Enum([
+  { key: 'WECHAT', name: '微信支付', value: 'JSAPI' },
+])

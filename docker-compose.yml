@@ -1,0 +1,83 @@
+name: catering-cashier
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-fuint_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-fuint_food}
+      MYSQL_USER: ${MYSQL_USER:-fuint}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-fuint_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./fuintCatering/db/fuint-food.sql:/docker-entrypoint-initdb.d/01-fuint-food.sql:ro
+      - ./fuintCatering/db/scan_order_wechat.sql:/docker-entrypoint-initdb.d/02-scan-order-wechat.sql:ro
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$${MYSQL_USER} -p$${MYSQL_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  fuint-backend:
+    build:
+      context: ./fuintCatering/fuintBackend
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      FUINT_SERVER_PORT: ${FUINT_SERVER_PORT:-8080}
+      FUINT_ENV_PATH: ${FUINT_ENV_PATH:-/opt/fuint/configure/}
+      MYSQL_USER: ${MYSQL_USER:-fuint}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-fuint_password}
+      DAXPAY_BASE_URL: ${DAXPAY_BASE_URL:-http://daxpay:9000}
+      DAXPAY_APP_ID: ${DAXPAY_APP_ID:-fuint-food}
+      DAXPAY_SIGN_KEY: ${DAXPAY_SIGN_KEY:-change-me}
+      DAXPAY_CREATE_PATH: ${DAXPAY_CREATE_PATH:-/gateway/pay}
+      DAXPAY_QUERY_PATH: ${DAXPAY_QUERY_PATH:-/gateway/query}
+      DAXPAY_REFUND_PATH: ${DAXPAY_REFUND_PATH:-/gateway/refund}
+      ORDER_DOMAIN: ${ORDER_DOMAIN:-http://localhost:8080}
+      PAY_NOTIFY_URL: ${PAY_NOTIFY_URL:-http://localhost:8080/api/pay/notify/daxpay}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./fuintCatering/fuintBackend/configure:/opt/fuint/configure:ro
+
+  fuint-frontend:
+    build:
+      context: ./fuintCatering/fuintFrontend
+      dockerfile: Dockerfile
+    depends_on:
+      - fuint-backend
+    ports:
+      - "3000:80"
+
+  daxpay:
+    build:
+      context: ./dax-pay
+      dockerfile: Dockerfile
+    depends_on:
+      - mysql
+      - redis
+    environment:
+      SERVER_PORT: ${DAXPAY_SERVER_PORT:-9000}
+    ports:
+      - "9000:9000"
+
+volumes:
+  mysql-data:

@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build output
+target/
+dist/
+unpackage/
+
+# Environment variables
+.env
+.env.local
+
+# OS files
+.DS_Store
+
+# Java compiled files
+*.class
+*.jar
+*.war
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+.settings/
+.project
+.classpath
+
+# Logs
+logs/
+
+# Image assets (excluded from version control)
+补充素材/*.png
+补充素材/*.jpg
+图片/*.png
+图片/*.jpg
+
+# Claude Code
+.claude/
