@@ -2,20 +2,15 @@ package com.fuint.common.param;
 
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
-import java.io.Serializable;
 import java.util.Date;
 
 @Data
-public class GrowthDashboardParam implements Serializable {
+@EqualsAndHashCode(callSuper = true)
+public class GrowthDashboardParam extends PageParam {
 
     private static final long serialVersionUID = 1L;
-
-    @ApiModelProperty("所属商户ID")
-    private Integer merchantId;
-
-    @ApiModelProperty("所属店铺ID")
-    private Integer storeId;
 
     @ApiModelProperty("活动ID")
     private Integer activityId;

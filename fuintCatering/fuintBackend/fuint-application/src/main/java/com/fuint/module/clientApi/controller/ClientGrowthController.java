@@ -216,6 +216,22 @@ public class ClientGrowthController extends BaseController {
         }
     }
 
+    @ApiOperation(value = "注册奖励")
+    @RequestMapping(value = "/registerReward", method = RequestMethod.POST)
+    @CrossOrigin
+    public ResponseObject registerReward(HttpServletRequest request) {
+        UserInfo userInfo = TokenUtil.getUserInfo();
+        if (userInfo == null) {
+            return getFailureResult(201, "请先登录");
+        }
+        String channelCode = request.getHeader("channelCode");
+        try {
+            return getSuccessResult(growthRewardService.rewardAfterRegister(userInfo.getId(), getMerchantId(request), getStoreId(request), 0, channelCode));
+        } catch (Exception e) {
+            return getFailureResult(201, e.getMessage());
+        }
+    }
+
     private List<GrowthActivityDto> defaultActivities(HttpServletRequest request) {
         List<GrowthActivityDto> list = new ArrayList<>();
         GrowthActivityDto activity = new GrowthActivityDto();

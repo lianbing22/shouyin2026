@@ -327,6 +327,31 @@
         "navigationBarBackgroundColor": "#FF6B9D",
         "navigationBarTextStyle": "white"
       }
+    },
+    {
+      "path": "pages/growth/reward",
+      "style": {
+        "navigationBarTitleText": "我的奖励",
+        "navigationBarBackgroundColor": "#FF6B9D",
+        "navigationBarTextStyle": "white",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/growth/poster",
+      "style": {
+        "navigationBarTitleText": "分享海报",
+        "navigationBarBackgroundColor": "#FF6B9D",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/growth/birthday",
+      "style": {
+        "navigationBarTitleText": "生日福利",
+        "navigationBarBackgroundColor": "#FF6B9D",
+        "navigationBarTextStyle": "white"
+      }
     }
   ],
   // 分包策略
@@ -502,6 +527,24 @@
                  "path": "growth/reward",
                  "style": {
                    "navigationBarTitleText": "奖励记录"
+                 }
+               },
+               {
+                 "path": "growth/risk",
+                 "style": {
+                   "navigationBarTitleText": "风控审核",
+                   "navigationBarBackgroundColor": "#FF6B9D",
+                   "navigationBarTextStyle": "white",
+                   "enablePullDownRefresh": true
+                 }
+               },
+               {
+                 "path": "growth/stamp",
+                 "style": {
+                   "navigationBarTitleText": "集章管理",
+                   "navigationBarBackgroundColor": "#FF6B9D",
+                   "navigationBarTextStyle": "white",
+                   "enablePullDownRefresh": true
                  }
                },
                {

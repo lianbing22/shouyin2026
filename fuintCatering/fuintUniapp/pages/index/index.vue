@@ -36,6 +36,18 @@
             </view>
           </view>
 
+          <!-- 福利入口 -->
+          <view class="welfare-entry" @tap="goWelfare">
+            <view class="welfare-icon-wrap">
+              <text class="welfare-icon">🎁</text>
+            </view>
+            <view class="welfare-text">
+              <text class="welfare-title">领福利赚奖励</text>
+              <text class="welfare-desc">集章领券 · 邀请有礼 · 会员专享</text>
+            </view>
+            <text class="welfare-arrow">›</text>
+          </view>
+
           <!-- 快捷导航 -->
           <view class="quick-nav" v-if="navigation.length > 0">
             <view class="nav-item" v-for="(item, index) in navigation" :key="index" @click.stop="goUrl(item.url)">
@@ -157,6 +169,10 @@
 
         goUrl(url) {
           this.$navTo(url);
+        },
+
+        goWelfare() {
+          this.$navTo('pages/growth/index');
         },
 
         onPullDownRefresh() {
@@ -342,6 +358,56 @@
       color: rgba(255,255,255,0.8);
       margin-left: 12rpx;
     }
+  }
+}
+
+/* 福利入口 */
+.welfare-entry {
+  display: flex;
+  align-items: center;
+  margin: 0 20rpx 10rpx;
+  padding: 24rpx 30rpx;
+  background: linear-gradient(135deg, #FF6B9D, #FFB8D0);
+  border-radius: 20rpx;
+  box-shadow: 0 6rpx 20rpx rgba(255,107,157,0.25);
+
+  .welfare-icon-wrap {
+    width: 80rpx;
+    height: 80rpx;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .welfare-icon {
+    font-size: 40rpx;
+  }
+
+  .welfare-text {
+    flex: 1;
+    margin-left: 20rpx;
+
+    .welfare-title {
+      display: block;
+      font-size: 30rpx;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .welfare-desc {
+      display: block;
+      font-size: 22rpx;
+      color: rgba(255,255,255,0.85);
+      margin-top: 4rpx;
+    }
+  }
+
+  .welfare-arrow {
+    font-size: 36rpx;
+    color: rgba(255,255,255,0.8);
+    font-weight: bold;
   }
 }
 

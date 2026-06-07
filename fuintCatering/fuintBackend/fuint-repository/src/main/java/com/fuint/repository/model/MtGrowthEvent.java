@@ -57,6 +57,12 @@ public class MtGrowthEvent implements Serializable {
     @ApiModelProperty("事件时间")
     private Date eventTime;
 
+    @ApiModelProperty("客户端IP")
+    private String clientIp;
+
+    @ApiModelProperty("设备ID")
+    private String deviceId;
+
     @ApiModelProperty("创建时间")
     private Date createTime;
 }

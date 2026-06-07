@@ -77,10 +77,12 @@ public class GrowthRuleEngineImpl implements GrowthRuleEngine {
                 return evaluateShareRule(rule, eventType);
             case "MEMBER_DAY":
                 return evaluateMemberDayRule(rule);
+            case "REGISTER":
+                return evaluateRegisterRule(rule, eventType);
             case "BIRTHDAY":
-                return true;
+                return evaluateBirthdayRule(rule, userId);
             case "NEW_PRODUCT":
-                return true;
+                return evaluateNewProductRule(rule, eventType);
             default:
                 return evaluateDefaultRule(rule, orderAmount);
         }
@@ -140,6 +142,39 @@ public class GrowthRuleEngineImpl implements GrowthRuleEngine {
         if (rule.getMinOrderAmount() != null && rule.getMinOrderAmount().compareTo(BigDecimal.ZERO) > 0) {
             return orderAmount != null && orderAmount.compareTo(rule.getMinOrderAmount()) >= 0;
         }
+        return true;
+    }
+
+    private boolean evaluateRegisterRule(GrowthRuleDto rule, String eventType) {
+        if (!"REGISTER".equals(eventType)) {
+            return false;
+        }
+        if (rule.getNewUserOnly() != null && !rule.getNewUserOnly()) {
+            return true;
+        }
+        // newUserOnly == true or null, REGISTER event itself means new user
+        return true;
+    }
+
+    private boolean evaluateBirthdayRule(GrowthRuleDto rule, Integer userId) {
+        if (userId == null) {
+            return false;
+        }
+        // Birthday check requires user birthday info; actual validation
+        // is performed at the service layer where user data is available.
+        // Here we do a preliminary check based on rule configuration.
+        return rule.getDaysBefore() != null || rule.getDaysAfter() != null;
+    }
+
+    private boolean evaluateNewProductRule(GrowthRuleDto rule, String eventType) {
+        if (!"PAY".equals(eventType)) {
+            return false;
+        }
+        if (rule.getGoodsIds() == null || rule.getGoodsIds().isEmpty()) {
+            return false;
+        }
+        // Actual goods check is done at service layer where order goods are available.
+        // Here we confirm the rule has goods configured.
         return true;
     }
 }

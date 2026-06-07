@@ -68,6 +68,7 @@
 <script>
   import Empty from '@/components/empty'
   import * as GrowthApi from '@/api/growth'
+  import { getActivityTypeText, activityTimeText } from '@/utils/growth'
 
   export default {
     components: {
@@ -130,41 +131,10 @@
           })
       },
       getActivityTypeText(item) {
-        const type = item.type || item.activityType || ''
-        const map = {
-          coupon: '领券',
-          invite: '邀请',
-          stamp: '集章',
-          member_day: '会员日',
-          SHARE: '领券',
-          INVITE: '邀请',
-          STAMP: '集章',
-          MEMBER_DAY: '会员日'
-        }
-        return map[type] || item.typeName || '福利'
+        return getActivityTypeText(item)
       },
       activityTimeText(item = {}) {
-        const start = this.formatDate(item.startTime || item.beginTime)
-        const end = this.formatDate(item.endTime)
-        if (start && end) {
-          return `${start} 至 ${end}`
-        }
-        return start || end || '长期有效'
-      },
-      formatDate(value) {
-        if (!value) {
-          return ''
-        }
-        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
-          return value.slice(0, 10)
-        }
-        const timestamp = Number(value)
-        const date = Number.isNaN(timestamp) ? new Date(String(value).replace(/-/g, '/')) : new Date(timestamp.toString().length === 10 ? timestamp * 1000 : timestamp)
-        if (Number.isNaN(date.getTime())) {
-          return String(value)
-        }
-        const pad = num => num < 10 ? `0${num}` : `${num}`
-        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+        return activityTimeText(item)
       },
       goDetail(item) {
         const activityId = item.activityId || item.id

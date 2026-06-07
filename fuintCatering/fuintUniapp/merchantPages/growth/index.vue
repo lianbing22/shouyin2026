@@ -25,6 +25,14 @@
         <text class="num">{{ summary.channelCount || 0 }}</text>
         <text class="label">渠道</text>
       </view>
+      <view class="quick-item" @click="onTargetRisk">
+        <text class="num">{{ summary.riskCount || 0 }}</text>
+        <text class="label">风控</text>
+      </view>
+      <view class="quick-item" @click="onTargetStamp">
+        <text class="num">{{ summary.stampCount || 0 }}</text>
+        <text class="label">集章</text>
+      </view>
     </view>
 
     <view class="activity-list">
@@ -179,6 +187,14 @@
 
       onTargetReward() {
         this.$navTo('merchantPages/growth/reward')
+      },
+
+      onTargetRisk() {
+        this.$navTo('merchantPages/growth/risk')
+      },
+
+      onTargetStamp() {
+        this.$navTo('merchantPages/growth/stamp')
       }
     }
   }

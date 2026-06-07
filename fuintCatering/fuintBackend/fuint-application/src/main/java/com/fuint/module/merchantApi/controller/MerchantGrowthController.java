@@ -186,6 +186,14 @@ public class MerchantGrowthController extends BaseController {
         String host = request.getScheme() + "://" + request.getServerName() + (request.getServerPort() > 0 ? ":" + request.getServerPort() : "");
         String urlLink = host + "/food/#/" + page + "?" + query;
 
+        // 构建小程序码的 scene 参数（微信小程序限制 scene 最大32个字符）
+        String wxScene = "a=" + activityId + "&c=" + channel.getCode();
+
+        // 当前项目未集成微信小程序 SDK (cn.binarywang.wx.miniapp)，
+        // 无法直接调用 WxMaService.getQrcodeService().createWxaCodeUnlimitBytes() 生成小程序码。
+        // 返回完整的 URL 信息，前端可使用第三方 QR 码库将 urlLink 生成二维码图片。
+        // 如需生成真实微信小程序码，请配置 WxMaService 并集成 weixin-java-miniapp 依赖。
+
         GrowthChannelQrCodeDto dto = new GrowthChannelQrCodeDto();
         dto.setChannelName(channel.getName());
         dto.setChannelCode(channel.getCode());
@@ -195,7 +203,16 @@ public class MerchantGrowthController extends BaseController {
         dto.setMiniProgramUrl(page + "?" + query);
         dto.setPosterQrUrl(urlLink);
         dto.setQrCodeUrl(urlLink);
-        return getSuccessResult(dto);
+
+        Map<String, Object> extra = new HashMap<>();
+        extra.put("wxScene", wxScene);
+        extra.put("wxPage", page);
+        extra.put("notice", "当前未配置微信小程序SDK，无法直接生成小程序码。请集成 weixin-java-miniapp 依赖并配置 WxMaService 后，调用 wxMaService.getQrcodeService().createWxaCodeUnlimitBytes(scene, page) 生成真实小程序码图片。");
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("data", dto);
+        result.put("extra", extra);
+        return getSuccessResult(result);
     }
 
     @ApiOperation(value = "获取增长数据看板")

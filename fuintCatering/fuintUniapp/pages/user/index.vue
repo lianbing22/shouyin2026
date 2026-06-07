@@ -115,8 +115,9 @@
       <view class="service-content clearfix">
         <block v-for="(item, index) in service" :key="index">
           <view v-if="item.type == 'link'" class="service-item" @click="handleService(item)">
-            <view class="item-icon">
-              <text class="iconfont" :class="[`icon-${item.icon}`]"></text>
+            <view class="item-icon" :class="{ 'item-icon-pink': item.id === 'welfare' }">
+              <text v-if="item.id === 'welfare'" class="welfare-emoji">🎁</text>
+              <text v-else class="iconfont" :class="[`icon-${item.icon}`]"></text>
             </view>
             <view class="item-name">{{ item.name }}</view>
           </view>
@@ -171,6 +172,7 @@
    * id: 标识; name: 标题名称; icon: 图标; type 类型(link和button); url: 跳转的链接
    */
   const service = [
+    { id: 'welfare', name: '奶茶福利', icon: 'fuli', type: 'link', url: 'pages/growth/index' },
     { id: 'myCoupon', name: '卡券兑换', icon: 'youhuiquan', type: 'link', url: 'pages/coupon/receive' },
     { id: 'coupon', name: '转赠记录', icon: 'lingquan', type: 'link', url: 'pages/give/index' },
     { id: 'points', name: '我的积分', icon: 'jifen', type: 'link', url: 'pages/points/detail' },
@@ -694,6 +696,15 @@
           margin: 0 auto;
           padding: 10rpx 0;
           color: #ff3800;
+          font-size: 40rpx;
+        }
+
+        .item-icon-pink {
+          color: #FF6B9D;
+          font-size: 36rpx;
+        }
+
+        .welfare-emoji {
           font-size: 40rpx;
         }
 

@@ -66,6 +66,8 @@ public class MtGrowthReward implements Serializable {
 
     private Date grantTime;
 
+    private Integer retryCount;
+
     private Date createTime;
 
     private Date updateTime;

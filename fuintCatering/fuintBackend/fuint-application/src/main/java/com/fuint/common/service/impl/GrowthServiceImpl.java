@@ -45,13 +45,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Service
 @AllArgsConstructor(onConstructor_ = {@Lazy})
@@ -281,20 +281,39 @@ public class GrowthServiceImpl extends ServiceImpl<MtGrowthActivityMapper, MtGro
         }
         dashboard.setFunnelList(funnel);
 
-        // 奖励成本
-        LambdaQueryWrapper<MtGrowthReward> costWrapper = rewardScope(param, GrowthRewardStatusEnum.GRANTED.getKey());
-        List<MtGrowthReward> grantedRewards = mtGrowthRewardMapper.selectList(costWrapper);
-        BigDecimal totalCost = BigDecimal.ZERO;
-        for (MtGrowthReward r : grantedRewards) {
-            if (r.getPoint() != null && r.getPoint() > 0) {
-                totalCost = totalCost.add(new BigDecimal(r.getPoint()).multiply(new BigDecimal("0.01")));
-            }
-            if (r.getAmount() != null) {
-                totalCost = totalCost.add(r.getAmount());
+        // 奖励成本 - 使用聚合SQL
+        String beginTime = param.getBeginTime() != null ? new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(param.getBeginTime()) : "1970-01-01 00:00:00";
+        String endTime = param.getEndTime() != null ? new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(param.getEndTime()) : "2099-12-31 23:59:59";
+        Integer merchantId = param.getMerchantId() != null ? param.getMerchantId() : 0;
+        Integer activityId = param.getActivityId() != null ? param.getActivityId() : 0;
+        BigDecimal totalCost = mtGrowthRewardMapper.sumGrantedCost(merchantId, activityId, beginTime, endTime);
+        dashboard.setTotalCost(totalCost != null ? totalCost : BigDecimal.ZERO);
+
+        // 核销率 verifyRate = grantedCount * 100.0 / (grantedCount + canceledCount + failedCount)
+        long grantedCount = dashboard.getGrantedRewardCount();
+        long canceledCount = toLong(mtGrowthRewardMapper.selectCount(rewardScope(param, GrowthRewardStatusEnum.CANCELED.getKey())));
+        long failedCount = toLong(mtGrowthRewardMapper.selectCount(rewardScope(param, GrowthRewardStatusEnum.FAILED.getKey())));
+        long denominator = grantedCount + canceledCount + failedCount;
+        BigDecimal verifyRate = denominator > 0
+                ? new BigDecimal(grantedCount).multiply(new BigDecimal("100.0")).divide(new BigDecimal(denominator), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        dashboard.setVerifyRate(verifyRate);
+
+        // ROI = 总订单金额 / 总成本
+        LambdaQueryWrapper<MtGrowthReward> amountWrapper = rewardScope(param, GrowthRewardStatusEnum.GRANTED.getKey());
+        List<MtGrowthReward> grantedForAmount = mtGrowthRewardMapper.selectList(amountWrapper);
+        BigDecimal totalOrderAmount = BigDecimal.ZERO;
+        for (MtGrowthReward r : grantedForAmount) {
+            if (r.getOrderAmount() != null) {
+                totalOrderAmount = totalOrderAmount.add(r.getOrderAmount());
             }
         }
-        dashboard.setTotalCost(totalCost);
-        dashboard.setChannelRank(buildChannelRank(param));
+        BigDecimal roi = (totalCost != null && totalCost.compareTo(BigDecimal.ZERO) > 0)
+                ? totalOrderAmount.divide(totalCost, 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        dashboard.setRoi(roi);
+
+        dashboard.setChannelRank(buildChannelRank(param, merchantId, activityId, beginTime, endTime));
 
         return dashboard;
     }
@@ -473,40 +492,53 @@ public class GrowthServiceImpl extends ServiceImpl<MtGrowthActivityMapper, MtGro
         return count == null ? 0L : count.longValue();
     }
 
-    private List<Map<String, Object>> buildChannelRank(GrowthDashboardParam param) {
+    private List<Map<String, Object>> buildChannelRank(GrowthDashboardParam param, Integer merchantId, Integer activityId, String beginTime, String endTime) {
         List<Map<String, Object>> result = new ArrayList<>();
         List<MtGrowthChannel> channels = mtGrowthChannelMapper.selectList(channelScope(param));
+
+        // 批量查询事件聚合数据（按 channel_code 分组）
+        List<Map<String, Object>> eventStats = mtGrowthEventMapper.countByChannel(merchantId, activityId, beginTime, endTime);
+        Map<String, Map<String, Object>> eventStatsMap = new HashMap<>();
+        for (Map<String, Object> stat : eventStats) {
+            String code = stat.get("channel_code") != null ? stat.get("channel_code").toString() : "";
+            eventStatsMap.put(code, stat);
+        }
+
+        // 批量查询奖励聚合数据（按 channel_code 分组）
+        List<Map<String, Object>> rewardStats = mtGrowthRewardMapper.rewardStatsByChannel(merchantId, activityId, beginTime, endTime);
+        Map<String, Map<String, Object>> rewardStatsMap = new HashMap<>();
+        for (Map<String, Object> stat : rewardStats) {
+            String code = stat.get("channel_code") != null ? stat.get("channel_code").toString() : "";
+            rewardStatsMap.put(code, stat);
+        }
+
         for (MtGrowthChannel channel : channels) {
-            LambdaQueryWrapper<MtGrowthEvent> ew = eventScope(param);
-            ew.eq(MtGrowthEvent::getChannelCode, channel.getCode());
-            List<MtGrowthEvent> events = mtGrowthEventMapper.selectList(ew);
+            Map<String, Object> eventStat = eventStatsMap.get(channel.getCode());
+            Map<String, Object> rewardStat = rewardStatsMap.get(channel.getCode());
 
-            LambdaQueryWrapper<MtGrowthReward> rw = rewardScope(param, null);
-            rw.and(wq -> wq.eq(MtGrowthReward::getChannelId, channel.getId()).or().eq(MtGrowthReward::getChannelCode, channel.getCode()));
-            List<MtGrowthReward> rewards = mtGrowthRewardMapper.selectList(rw);
-
-            Set<Integer> users = new HashSet<>();
-            for (MtGrowthEvent event : events) {
-                if (event.getUserId() != null && event.getUserId() > 0) {
-                    users.add(event.getUserId());
-                }
+            int eventNum = 0;
+            int userNum = 0;
+            if (eventStat != null) {
+                eventNum = eventStat.get("event_count") != null ? ((Number) eventStat.get("event_count")).intValue() : 0;
+                userNum = eventStat.get("user_count") != null ? ((Number) eventStat.get("user_count")).intValue() : 0;
             }
 
+            int orderNum = 0;
             BigDecimal orderAmount = BigDecimal.ZERO;
             BigDecimal rewardCost = BigDecimal.ZERO;
-            int orderNum = 0;
-            for (MtGrowthReward reward : rewards) {
-                if (reward.getOrderId() != null && reward.getOrderId() > 0) {
-                    orderNum++;
+            if (rewardStat != null) {
+                orderNum = rewardStat.get("order_count") != null ? ((Number) rewardStat.get("order_count")).intValue() : 0;
+                Number totalPoints = (Number) rewardStat.get("total_points");
+                Number totalAmount = (Number) rewardStat.get("total_amount");
+                Number channelOrderAmount = (Number) rewardStat.get("order_amount");
+                if (totalPoints != null && totalPoints.longValue() > 0) {
+                    rewardCost = rewardCost.add(new BigDecimal(totalPoints.longValue()).multiply(new BigDecimal("0.01")));
                 }
-                if (reward.getOrderAmount() != null) {
-                    orderAmount = orderAmount.add(reward.getOrderAmount());
+                if (totalAmount != null) {
+                    rewardCost = rewardCost.add(new BigDecimal(totalAmount.toString()));
                 }
-                if (reward.getPoint() != null && reward.getPoint() > 0) {
-                    rewardCost = rewardCost.add(new BigDecimal(reward.getPoint()).multiply(new BigDecimal("0.01")));
-                }
-                if (reward.getAmount() != null) {
-                    rewardCost = rewardCost.add(reward.getAmount());
+                if (channelOrderAmount != null) {
+                    orderAmount = new BigDecimal(channelOrderAmount.toString());
                 }
             }
 
@@ -515,12 +547,12 @@ public class GrowthServiceImpl extends ServiceImpl<MtGrowthActivityMapper, MtGro
             row.put("channelCode", channel.getCode());
             row.put("channelName", channel.getName());
             row.put("name", channel.getName());
-            row.put("eventNum", events.size());
-            row.put("userNum", users.size());
+            row.put("eventNum", eventNum);
+            row.put("userNum", userNum);
             row.put("orderNum", orderNum);
             row.put("orderAmount", orderAmount);
             row.put("rewardCost", rewardCost);
-            row.put("roi", rewardCost.compareTo(BigDecimal.ZERO) > 0 ? orderAmount.divide(rewardCost, 2, BigDecimal.ROUND_HALF_UP) : BigDecimal.ZERO);
+            row.put("roi", rewardCost.compareTo(BigDecimal.ZERO) > 0 ? orderAmount.divide(rewardCost, 2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
             result.add(row);
         }
         return result;
@@ -557,9 +589,11 @@ public class GrowthServiceImpl extends ServiceImpl<MtGrowthActivityMapper, MtGro
 
     @Override
     public PaginationResponse<MtGrowthRiskLog> queryRiskList(GrowthDashboardParam param) {
-        Page<MtGrowthRiskLog> pageHelper = PageHelper.startPage(1, 20);
+        int pageNum = param.getPage() != null ? param.getPage() : 1;
+        int pageSize = param.getPageSize() != null ? param.getPageSize() : 20;
+        Page<MtGrowthRiskLog> pageHelper = PageHelper.startPage(pageNum, pageSize);
         List<MtGrowthRiskLog> dataList = mtGrowthRiskLogMapper.selectList(riskScope(param));
-        return buildPage(dataList, pageHelper, 1, 20, MtGrowthRiskLog.class);
+        return buildPage(dataList, pageHelper, pageNum, pageSize, MtGrowthRiskLog.class);
     }
 
     @Override

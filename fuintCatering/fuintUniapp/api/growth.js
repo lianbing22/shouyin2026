@@ -10,6 +10,7 @@ const api = {
   shareInfo: 'clientApi/growth/shareInfo',
   shareReward: 'clientApi/growth/shareReward',
   receiveReward: 'clientApi/growth/receiveReward',
+  registerReward: 'clientApi/growth/registerReward',
   stampCard: 'clientApi/growth/stampCard',
   redeemStamp: 'clientApi/growth/redeemStamp'
 }
@@ -76,4 +77,9 @@ export const stampCard = (param = {}, option) => {
 // 集章卡兑换
 export const redeemStamp = (param = {}, option) => {
   return request.post(api.redeemStamp, param, buildOptions(option))
+}
+
+// 注册奖励
+export const registerReward = (param = {}, option) => {
+  return request.post(api.registerReward, param, buildOptions(option))
 }

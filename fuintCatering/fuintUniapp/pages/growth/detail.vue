@@ -53,7 +53,7 @@
     </view>
 
     <view class="bottom-bar">
-      <button class="share-btn" open-type="share" @click="track('activity_share_click')">分享给好友</button>
+      <button class="share-btn" open-type="share" @click="onShareBtnClick">分享给好友</button>
       <view class="primary-btn" @click="handleAction('activity_join')">立即参与</view>
     </view>
   </view>
@@ -62,6 +62,7 @@
 <script>
   import config from '@/config'
   import * as GrowthApi from '@/api/growth'
+  import { getTypeName, activityTimeText } from '@/utils/growth'
 
   export default {
     data() {
@@ -119,41 +120,10 @@
         })
       },
       getTypeName(item) {
-        const type = item.type || item.activityType
-        const map = {
-          coupon: '领券活动',
-          invite: '邀请活动',
-          stamp: '集章活动',
-          member_day: '会员日',
-          SHARE: '领券活动',
-          INVITE: '邀请活动',
-          STAMP: '集章活动',
-          MEMBER_DAY: '会员日'
-        }
-        return map[type] || '福利活动'
+        return getTypeName(item)
       },
       activityTimeText(item = {}) {
-        const start = this.formatDate(item.startTime || item.beginTime)
-        const end = this.formatDate(item.endTime)
-        if (start && end) {
-          return `${start} 至 ${end}`
-        }
-        return start || end || '长期有效'
-      },
-      formatDate(value) {
-        if (!value) {
-          return ''
-        }
-        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
-          return value.slice(0, 10)
-        }
-        const timestamp = Number(value)
-        const date = Number.isNaN(timestamp) ? new Date(String(value).replace(/-/g, '/')) : new Date(timestamp.toString().length === 10 ? timestamp * 1000 : timestamp)
-        if (Number.isNaN(date.getTime())) {
-          return String(value)
-        }
-        const pad = num => num < 10 ? `0${num}` : `${num}`
-        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+        return activityTimeText(item)
       },
       track(eventCode, extra = {}) {
         GrowthApi.track({
@@ -209,11 +179,25 @@
           this.getRewards()
         }).catch(() => {})
       },
+      onShareBtnClick() {
+        this.track('activity_share_click')
+        // 跳转海报生成页，同时保留 open-type="share" 作为微信原生分享的 fallback
+        uni.navigateTo({
+          url: `/pages/growth/poster?activityId=${this.activityId}`
+        })
+      },
       goShare() {
         this.track('activity_invite_click')
+        // #ifdef MP-WEIXIN
+        uni.navigateTo({
+          url: `/pages/growth/poster?activityId=${this.activityId}`
+        })
+        // #endif
+        // #ifndef MP-WEIXIN
         uni.navigateTo({
           url: `/pages/share/index?activityId=${this.activityId}`
         })
+        // #endif
       }
     },
     onShareAppMessage() {
